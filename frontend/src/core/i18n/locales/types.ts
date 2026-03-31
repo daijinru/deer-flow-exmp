@@ -86,6 +86,13 @@ export interface Translations {
     followupConfirmDescription: string;
     followupConfirmAppend: string;
     followupConfirmReplace: string;
+    workspaceDir: string;
+    workspaceDirTooltip: string;
+    workspaceDirPlaceholder: string;
+    workspaceDirLink: string;
+    workspaceDirUnlink: string;
+    workspaceDirLinked: string;
+    workspaceDirLinkFailed: string;
     suggestions: {
       suggestion: string;
       prompt: string;

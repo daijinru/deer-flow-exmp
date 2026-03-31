@@ -102,6 +102,13 @@ export const zhCN: Translations = {
     followupConfirmDescription: "当前输入框已有内容，选择发送方式。",
     followupConfirmAppend: "追加并发送",
     followupConfirmReplace: "替换并发送",
+    workspaceDir: "工作目录",
+    workspaceDirTooltip: "链接本地项目目录",
+    workspaceDirPlaceholder: "/绝对路径/项目目录",
+    workspaceDirLink: "链接",
+    workspaceDirUnlink: "取消链接",
+    workspaceDirLinked: "已链接到项目目录",
+    workspaceDirLinkFailed: "链接工作目录失败",
     suggestions: [
       {
         suggestion: "写作",

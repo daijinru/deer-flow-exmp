@@ -1,7 +1,10 @@
+import logging
 import os
 import re
 import shutil
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 # Virtual path prefix seen by agents inside the sandbox
 VIRTUAL_PATH_PREFIX = "/mnt/user-data"
@@ -169,6 +172,11 @@ class Paths:
             self.sandbox_outputs_dir(thread_id),
             self.acp_workspace_dir(thread_id),
         ]:
+            if d.is_symlink():
+                # Skip mkdir and chmod for symlinks — the target directory
+                # is managed by the user and should not have its permissions
+                # changed. The symlink itself does not need to be created.
+                continue
             d.mkdir(parents=True, exist_ok=True)
             d.chmod(0o777)
 
@@ -215,6 +223,88 @@ class Paths:
             raise ValueError("Access denied: path traversal detected")
 
         return actual
+
+    # ── Workspace Linking ────────────────────────────────────────────────
+
+    def link_workspace(self, thread_id: str, target_path: str | Path) -> Path:
+        """Symlink the thread workspace directory to a user-specified local path.
+
+        This allows the agent to operate directly on a user's project directory
+        via the ``/mnt/user-data/workspace/`` virtual path.
+
+        Args:
+            thread_id: The thread ID.
+            target_path: Absolute path to a local directory.
+
+        Returns:
+            The workspace ``Path`` (now a symlink).
+
+        Raises:
+            ValueError: If the path is not absolute, does not exist, or is not
+                        a directory.
+        """
+        target = Path(target_path)
+        if not target.is_absolute():
+            raise ValueError(f"Path must be absolute: {target_path}")
+        target = target.resolve()
+        if not target.exists():
+            raise ValueError(f"Path does not exist: {target_path}")
+        if not target.is_dir():
+            raise ValueError(f"Path is not a directory: {target_path}")
+
+        workspace = self.sandbox_work_dir(thread_id)
+        # Ensure the parent directory exists.
+        workspace.parent.mkdir(parents=True, exist_ok=True)
+
+        if workspace.is_symlink():
+            # Already a symlink — remove it so we can re-link.
+            workspace.unlink()
+        elif workspace.exists():
+            # Real directory — back it up before replacing.
+            backup = workspace.with_name("workspace.bak")
+            if backup.exists():
+                shutil.rmtree(backup)
+            workspace.rename(backup)
+            logger.info("Backed up existing workspace to %s", backup)
+
+        os.symlink(target, workspace)
+        logger.info("Linked workspace for thread %s → %s", thread_id, target)
+        return workspace
+
+    def get_workspace_link(self, thread_id: str) -> str | None:
+        """Return the symlink target of the workspace, or ``None``.
+
+        Returns:
+            The absolute path string that the workspace symlink points to, or
+            ``None`` if the workspace is a regular directory (or does not exist).
+        """
+        workspace = self.sandbox_work_dir(thread_id)
+        if workspace.is_symlink():
+            return str(workspace.resolve())
+        return None
+
+    def unlink_workspace(self, thread_id: str) -> None:
+        """Remove the workspace symlink and restore a regular directory.
+
+        If a ``workspace.bak`` directory exists (created during linking),
+        it is restored. Otherwise a new empty directory is created.
+
+        The operation is idempotent — calling it when no symlink exists is
+        a no-op.
+        """
+        workspace = self.sandbox_work_dir(thread_id)
+        if not workspace.is_symlink():
+            return  # Nothing to unlink.
+
+        workspace.unlink()
+        logger.info("Removed workspace symlink for thread %s", thread_id)
+
+        backup = workspace.with_name("workspace.bak")
+        if backup.exists() and backup.is_dir():
+            backup.rename(workspace)
+            logger.info("Restored workspace from backup for thread %s", thread_id)
+        else:
+            workspace.mkdir(parents=True, exist_ok=True)
 
 
 # ── Singleton ────────────────────────────────────────────────────────────

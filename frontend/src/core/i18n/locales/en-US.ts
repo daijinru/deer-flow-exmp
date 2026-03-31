@@ -107,6 +107,13 @@ export const enUS: Translations = {
       "You already have text in the input. Choose how to send it.",
     followupConfirmAppend: "Append & send",
     followupConfirmReplace: "Replace & send",
+    workspaceDir: "Workspace",
+    workspaceDirTooltip: "Link a local project directory",
+    workspaceDirPlaceholder: "/absolute/path/to/project",
+    workspaceDirLink: "Link",
+    workspaceDirUnlink: "Unlink",
+    workspaceDirLinked: "Linked to project directory",
+    workspaceDirLinkFailed: "Failed to link workspace",
     suggestions: [
       {
         suggestion: "Write",

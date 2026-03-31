@@ -82,6 +82,7 @@ import {
 import { useThread } from "./messages/context";
 import { ModeHoverGuide } from "./mode-hover-guide";
 import { Tooltip } from "./tooltip";
+import { WorkspaceButton } from "./workspace-button";
 
 type InputMode = "flash" | "thinking" | "pro" | "ultra";
 
@@ -424,6 +425,7 @@ export function InputBox({
             </PromptInputActionMenuContent>
           </PromptInputActionMenu> */}
             <AddAttachmentsButton className="px-2!" />
+            <WorkspaceButton threadId={threadId} />
             <PromptInputActionMenu>
               <ModeHoverGuide
                 mode={
